@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Build the Plate!</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Playfair+Display:wght@700&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --purple:   #7953ab;
+  --blue:     #5c7dc4;
+  --sky:      #26a7f2;
+  --purple-light: #f0eaf8;
+  --blue-light:   #e8eef9;
+  --sky-light:    #e0f4fe;
+  --yellow-pale:  #fffce8;
+  --gray-pale:    #f5f5f7;
+  --white:        #ffffff;
+  --text:         #1a1520;
+  --text-muted:   #6e6580;
+  --border:       #e2ddef;
+}
+
+body{
+  font-family:'Nunito',sans-serif;
+  background: linear-gradient(160deg, #f8f6ff 0%, var(--yellow-pale) 60%, #eef6ff 100%);
+  min-height:100vh;
+  color:var(--text);
+  overflow-x:hidden;
+}
+
+/* ── HEADER ── */
+header{
+  text-align:center;
+  padding:2.2rem 1rem .8rem;
+}
+header h1{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.7rem,4vw,2.5rem);
+  color:var(--text);
+  letter-spacing:-.5px;
+}
+header p{
+  color:var(--text-muted);
+  font-size:.95rem;
+  margin-top:.35rem;
+  font-weight:600;
+}
+
+/* ── SCORE BAR ── */
+.scorebar{
+  display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;
+  margin:.4rem 0 0;
+}
+.score-pill{
+  display:flex;align-items:center;gap:.4rem;
+  background:var(--white);
+  border:1.5px solid var(--border);
+  border-radius:100px;
+  padding:.3rem .9rem;
+  font-size:.82rem;font-weight:700;
+  color:var(--text);
+  box-shadow:0 1px 4px rgba(0,0,0,.06);
+}
+.score-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ── PLATES ROW ── */
+.plates-row{
+  display:flex;gap:1.5rem;justify-content:center;
+  padding:1.5rem 1rem 0;flex-wrap:wrap;
+}
+
+.plate-station{
+  display:flex;flex-direction:column;align-items:center;gap:.5rem;
+  width:210px;
+}
+
+.station-top{
+  display:flex;flex-direction:column;align-items:center;gap:.25rem;
+}
+.station-flag{
+  font-size:2rem;line-height:1;
+}
+.station-country{
+  font-size:.7rem;font-weight:800;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--white);
+  padding:.28rem .85rem;border-radius:100px;
+}
+.station-dish{
+  font-size:.84rem;font-weight:700;
+  color:var(--text);text-align:center;line-height:1.3;
+  min-height:2.2em;
+}
+.station-event{
+  font-size:.75rem;font-weight:600;
+  color:var(--text-muted);text-align:center;
+}
+
+/* Progress wrap */
+.progress-wrap{
+  position:relative;width:200px;height:200px;flex-shrink:0;
+}
+.progress-svg{
+  position:absolute;inset:0;
+  transform:rotate(-90deg);pointer-events:none;
+}
+.progress-track{stroke:#e4deef;stroke-width:5;fill:none}
+.progress-fill{
+  fill:none;stroke-width:5;stroke-linecap:round;
+  transition:stroke-dashoffset .4s ease;
+}
+
+/* Drop plate */
+.plate-drop{
+  width:190px;height:190px;border-radius:50%;
+  border:4px solid var(--border);
+  background:radial-gradient(ellipse at 38% 38%,#ffffff,#f7f4ff);
+  box-shadow:0 6px 24px rgba(121,83,171,.1),inset 0 2px 6px rgba(255,255,255,.9);
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  display:flex;flex-wrap:wrap;
+  align-items:center;justify-content:center;
+  gap:4px;padding:18px;
+  transition:border-color .2s,box-shadow .2s;
+  cursor:default;
+}
+.plate-drop.drag-over{
+  box-shadow:0 0 0 4px rgba(92,125,196,.3),0 6px 24px rgba(0,0,0,.12);
+  border-color:#aaa;
+}
+.plate-drop.eid.drag-over    {border-color:var(--purple);box-shadow:0 0 0 4px rgba(121,83,171,.25)}
+.plate-drop.nowruz.drag-over {border-color:var(--blue);  box-shadow:0 0 0 4px rgba(92,125,196,.25)}
+.plate-drop.holi.drag-over   {border-color:var(--sky);   box-shadow:0 0 0 4px rgba(38,167,242,.25)}
+
+.plate-drop.complete{animation:platePop .45s ease}
+@keyframes platePop{
+  0%  {transform:translate(-50%,-50%) scale(1)}
+  40% {transform:translate(-50%,-50%) scale(1.07)}
+  70% {transform:translate(-50%,-50%) scale(.97)}
+  100%{transform:translate(-50%,-50%) scale(1)}
+}
+
+.plate-empty-hint{
+  font-size:.73rem;color:#b5a8cc;
+  font-weight:700;text-align:center;
+  pointer-events:none;position:absolute;
+  width:70%;line-height:1.4;
+}
+
+/* Placed chips on plate */
+.placed-chip{
+  font-size:1.3rem;width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  animation:chipIn .3s cubic-bezier(.34,1.56,.64,1);flex-shrink:0;
+}
+.placed-chip.eid    {background:var(--purple-light)}
+.placed-chip.nowruz {background:var(--blue-light)}
+.placed-chip.holi   {background:var(--sky-light)}
+
+@keyframes chipIn{
+  from{transform:scale(0);opacity:0}
+  to  {transform:scale(1);opacity:1}
+}
+
+/* ── PANTRY ── */
+.pantry-section{
+  margin:1.8rem auto 4rem;
+  max-width:720px;padding:0 1rem;
+}
+.pantry-title{
+  font-size:.74rem;font-weight:800;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--text-muted);
+  text-align:center;margin-bottom:1rem;
+}
+.pantry{
+  display:flex;flex-wrap:wrap;gap:.65rem;
+  justify-content:center;min-height:72px;
+}
+
+/* Ingredient chips */
+.ing-chip{
+  display:flex;align-items:center;gap:.42rem;
+  background:var(--white);
+  border:2px solid var(--border);
+  border-radius:100px;
+  padding:.42rem .9rem .42rem .5rem;
+  font-size:.88rem;font-weight:700;
+  color:var(--text);
+  cursor:grab;user-select:none;
+  transition:transform .15s,box-shadow .15s,border-color .15s;
+  box-shadow:0 2px 6px rgba(0,0,0,.06);
+  touch-action:none;
+}
+.ing-chip:hover{
+  transform:translateY(-3px) scale(1.04);
+  box-shadow:0 6px 16px rgba(121,83,171,.18);
+  border-color:#c4b3e0;
+}
+.ing-chip.dragging{opacity:.35;cursor:grabbing}
+.ing-chip.selected{
+  border-color:var(--purple);
+  box-shadow:0 0 0 3px rgba(121,83,171,.2),0 4px 14px rgba(121,83,171,.15);
+  transform:translateY(-3px) scale(1.05);
+}
+.ing-chip.wrong{
+  animation:wrongShake .45s ease;
+  border-color:#e05555;background:#fff4f4;
+}
+@keyframes wrongShake{
+  0%,100%{transform:translateX(0)}
+  20%    {transform:translateX(-8px)}
+  40%    {transform:translateX(8px)}
+  60%    {transform:translateX(-6px)}
+  80%    {transform:translateX(6px)}
+}
+.ing-emoji{font-size:1.25rem;line-height:1}
+
+/* Drag ghost */
+.drag-ghost{
+  position:fixed;pointer-events:none;z-index:9999;
+  opacity:.9;transform:scale(1.1);transition:none;
+}
+
+/* ── RECIPE MODAL ── */
+.modal-bg{
+  position:fixed;inset:0;
+  background:rgba(15,10,30,.5);
+  z-index:200;
+  display:flex;align-items:center;justify-content:center;
+  padding:1rem;
+  opacity:0;pointer-events:none;
+  transition:opacity .3s;
+  backdrop-filter:blur(5px);
+}
+.modal-bg.show{opacity:1;pointer-events:all}
+
+.modal{
+  background:var(--white);
+  border-radius:20px;
+  max-width:500px;width:100%;
+  max-height:88vh;overflow-y:auto;
+  transform:scale(.9) translateY(20px);
+  transition:transform .35s cubic-bezier(.22,1,.36,1);
+  box-shadow:0 28px 72px rgba(0,0,0,.28);
+}
+.modal-bg.show .modal{transform:scale(1) translateY(0)}
+
+.modal-header{
+  padding:1.8rem 1.8rem 1.2rem;
+  position:sticky;top:0;z-index:5;
+  border-radius:20px 20px 0 0;
+}
+.modal-flag-row{
+  display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem;
+}
+.modal-flag{font-size:2rem;line-height:1}
+.modal-tag{
+  font-size:.7rem;font-weight:800;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--white);
+  padding:.28rem .85rem;border-radius:100px;
+}
+.modal-title{
+  font-family:'Playfair Display',serif;
+  font-size:1.65rem;line-height:1.2;color:var(--text);
+}
+.modal-country{
+  font-size:.82rem;font-weight:600;color:var(--text-muted);margin-top:.2rem;
+}
+.modal-congrats{
+  font-size:.9rem;font-weight:700;color:#3a8a5a;margin-top:.5rem;
+}
+.modal-close{
+  position:absolute;top:1.1rem;right:1.1rem;
+  width:32px;height:32px;border-radius:50%;
+  border:none;background:rgba(0,0,0,.08);cursor:pointer;
+  font-size:1rem;display:flex;align-items:center;justify-content:center;
+  transition:background .2s;color:var(--text);
+}
+.modal-close:hover{background:rgba(0,0,0,.15)}
+
+.modal-body{padding:.5rem 1.8rem 2rem}
+
+.modal-section-title{
+  font-size:.7rem;font-weight:800;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--text-muted);
+  margin:1.3rem 0 .6rem;
+}
+.modal-divider{border:none;border-top:1.5px solid #ece8f5;margin:.4rem 0}
+
+.modal-ingredients{list-style:none;display:flex;flex-direction:column;gap:.4rem}
+.modal-ingredients li{
+  font-size:.9rem;color:var(--text);line-height:1.5;
+  display:flex;gap:.5rem;align-items:flex-start;
+}
+.modal-ingredients li::before{content:'·';font-weight:900;flex-shrink:0}
+
+.modal-steps{list-style:none;display:flex;flex-direction:column;gap:.9rem}
+.modal-steps li{
+  display:flex;gap:.8rem;align-items:flex-start;
+  font-size:.9rem;line-height:1.6;color:var(--text);
+}
+.step-num{
+  width:22px;height:22px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.7rem;font-weight:800;color:var(--white);flex-shrink:0;margin-top:2px;
+}
+
+.modal-next-btn{
+  display:block;width:100%;margin-top:1.8rem;
+  padding:.85rem;border-radius:12px;border:none;
+  font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;
+  cursor:pointer;color:var(--white);
+  transition:filter .2s,transform .15s;
+}
+.modal-next-btn:hover{filter:brightness(1.1);transform:translateY(-2px)}
+
+/* Confetti */
+.confetti-piece{
+  position:fixed;pointer-events:none;z-index:9998;
+  animation:confettiFall linear forwards;
+}
+@keyframes confettiFall{
+  0%  {opacity:1}
+  100%{transform:translateY(110vh) rotate(720deg);opacity:0}
+}
+
+/* Tap hint */
+.tap-hint{
+  text-align:center;font-size:.8rem;color:var(--text-muted);
+  font-weight:600;margin-top:.4rem;display:none;
+}
+@media(pointer:coarse){.tap-hint{display:block}}
+
+/* Responsive */
+@media(max-width:660px){
+  .plates-row{gap:1rem}
+  .plate-station{width:170px}
+  .progress-wrap{width:170px;height:170px}
+  .plate-drop{width:160px;height:160px}
+}
+@media(max-width:430px){
+  .plates-row{gap:.7rem}
+  .plate-station{width:132px}
+  .progress-wrap{width:138px;height:138px}
+  .plate-drop{width:128px;height:128px;padding:12px}
+  .placed-chip{width:28px;height:28px;font-size:1rem}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍽️ Build the Plate!</h1>
+  <p>Drag each ingredient to the dish you think it belongs to</p>
+</header>
+
+<div class="scorebar">
+  <div class="score-pill"><span class="score-dot" style="background:var(--purple)"></span><span id="scoreEid">0/6</span>&nbsp;Eid al-Fitr</div>
+  <div class="score-pill"><span class="score-dot" style="background:var(--blue)"></span><span id="scoreNowruz">0/6</span>&nbsp;Nowruz</div>
+  <div class="score-pill"><span class="score-dot" style="background:var(--sky)"></span><span id="scoreHoli">0/6</span>&nbsp;Holi</div>
+</div>
+
+<div class="plates-row">
+
+  <!-- EID -->
+  <div class="plate-station">
+    <div class="station-top">
+      <div class="station-flag">🇱🇧</div>
+      <div class="station-country" style="background:var(--purple)">Lebanon</div>
+      <div class="station-dish">Tabbouleh &amp;<br>Roasted Chicken</div>
+      <div class="station-event">Eid al-Fitr</div>
+    </div>
+    <div class="progress-wrap">
+      <svg class="progress-svg" viewBox="0 0 200 200">
+        <circle class="progress-track" cx="100" cy="100" r="94"/>
+        <circle class="progress-fill" id="prog-eid" cx="100" cy="100" r="94"
+          stroke="var(--purple)" stroke-dasharray="590.6" stroke-dashoffset="590.6"/>
+      </svg>
+      <div class="plate-drop eid" id="plate-eid"
+        ondragover="onDragOver(event,'eid')"
+        ondragleave="onDragLeave(event,'eid')"
+        ondrop="onDrop(event,'eid')">
+        <span class="plate-empty-hint" id="hint-eid">Drop here!</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOWRUZ -->
+  <div class="plate-station">
+    <div class="station-top">
+      <div class="station-flag">🇮🇷</div>
+      <div class="station-country" style="background:var(--blue)">Iran</div>
+      <div class="station-dish">Ash Reshteh</div>
+      <div class="station-event">Nowruz</div>
+    </div>
+    <div class="progress-wrap">
+      <svg class="progress-svg" viewBox="0 0 200 200">
+        <circle class="progress-track" cx="100" cy="100" r="94"/>
+        <circle class="progress-fill" id="prog-nowruz" cx="100" cy="100" r="94"
+          stroke="var(--blue)" stroke-dasharray="590.6" stroke-dashoffset="590.6"/>
+      </svg>
+      <div class="plate-drop nowruz" id="plate-nowruz"
+        ondragover="onDragOver(event,'nowruz')"
+        ondragleave="onDragLeave(event,'nowruz')"
+        ondrop="onDrop(event,'nowruz')">
+        <span class="plate-empty-hint" id="hint-nowruz">Drop here!</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOLI -->
+  <div class="plate-station">
+    <div class="station-top">
+      <div class="station-flag">🇮🇳</div>
+      <div class="station-country" style="background:var(--sky)">India</div>
+      <div class="station-dish">Gajar Halwa</div>
+      <div class="station-event">Holi</div>
+    </div>
+    <div class="progress-wrap">
+      <svg class="progress-svg" viewBox="0 0 200 200">
+        <circle class="progress-track" cx="100" cy="100" r="94"/>
+        <circle class="progress-fill" id="prog-holi" cx="100" cy="100" r="94"
+          stroke="var(--sky)" stroke-dasharray="590.6" stroke-dashoffset="590.6"/>
+      </svg>
+      <div class="plate-drop holi" id="plate-holi"
+        ondragover="onDragOver(event,'holi')"
+        ondragleave="onDragLeave(event,'holi')"
+        ondrop="onDrop(event,'holi')">
+        <span class="plate-empty-hint" id="hint-holi">Drop here!</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="tap-hint">📱 Tap an ingredient, then tap a plate to place it</div>
+
+<!-- Pantry -->
+<div class="pantry-section">
+  <div class="pantry-title">🛒 Ingredients — drag each one to the right plate</div>
+  <div class="pantry" id="pantry"></div>
+</div>
+
+<!-- Recipe Modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-header" id="modalHeader">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div class="modal-flag-row">
+        <span class="modal-flag" id="modalFlag"></span>
+        <span class="modal-tag" id="modalTag"></span>
+      </div>
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-country" id="modalCountry"></div>
+      <div class="modal-congrats">🎉 Plate complete! Here's the full recipe:</div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section-title">Full Ingredients</div>
+      <ul class="modal-ingredients" id="modalIngredients"></ul>
+      <hr class="modal-divider"/>
+      <div class="modal-section-title">Instructions</div>
+      <ol class="modal-steps" id="modalSteps"></ol>
+      <button class="modal-next-btn" id="modalNextBtn" onclick="closeModal()">Keep playing →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════
+   DATA
+══════════════════════════ */
+const RECIPES = {
+  eid: {
+    celebration: 'Eid al-Fitr',
+    dish: 'Tabbouleh with Roasted Chicken',
+    country: 'Lebanon 🇱🇧',
+    flag: '🇱🇧',
+    color: '#7953ab',
+    light: '#f0eaf8',
+    ingredients: [
+      {id:'eid1', emoji:'🌾', name:'Bulgur',          plate:'eid'},
+      {id:'eid2', emoji:'🍋', name:'Lemon juice',      plate:'eid'},
+      {id:'eid3', emoji:'🌿', name:'Flat-leaf parsley',plate:'eid'},
+      {id:'eid4', emoji:'🌱', name:'Fresh mint',       plate:'eid'},
+      {id:'eid5', emoji:'🥒', name:'Cucumber',         plate:'eid'},
+      {id:'eid6', emoji:'🍗', name:'Roasted chicken',  plate:'eid'},
+    ],
+    fullIngredients: [
+      '1 cup medium-grade bulgur (6 oz)',
+      '1½ cups boiling water',
+      '⅓ cup fresh lemon juice',
+      '1½ tsp kosher salt, plus more to taste',
+      '2 chicken breast halves on the bone (~½ lb each)',
+      '¼ cup + 1 tbsp extra-virgin olive oil',
+      '1 cup finely chopped scallions (1 bunch)',
+      '⅔ cup finely chopped flat-leaf parsley (1 bunch)',
+      '⅔ cup finely chopped mint (1 bunch)',
+      '1 European seedless cucumber, diced',
+      '1 pint cherry tomatoes, halved',
+      'Freshly ground black pepper',
+    ],
+    steps: [
+      'In a large heatproof bowl, combine bulgur with boiling water, lemon juice, and salt. Let stand until water is absorbed and grains are tender, about 1 hour.',
+      'Preheat oven to 350°F. Rub chicken with 1 tbsp olive oil, season with salt and pepper, and roast ~40 minutes. Let cool, discard skin, remove meat from bones, and cut into ¾-inch chunks.',
+      'Add scallions, parsley, mint, and remaining ¼ cup olive oil to the bulgur. Let stand 15 minutes.',
+      'Add chicken, cucumber, and tomatoes. Season with salt and pepper, toss well. Serve at room temperature or chilled.',
+    ]
+  },
+  nowruz: {
+    celebration: 'Nowruz — Persian New Year',
+    dish: 'Ash Reshteh',
+    country: 'Iran 🇮🇷',
+    flag: '🇮🇷',
+    color: '#5c7dc4',
+    light: '#e8eef9',
+    ingredients: [
+      {id:'now1', emoji:'🍜', name:'Reshteh noodles',  plate:'nowruz'},
+      {id:'now2', emoji:'🫘', name:'Chickpeas',        plate:'nowruz'},
+      {id:'now3', emoji:'🟤', name:'Green lentils',    plate:'nowruz'},
+      {id:'now4', emoji:'🥬', name:'Fresh spinach',    plate:'nowruz'},
+      {id:'now5', emoji:'💛', name:'Turmeric',         plate:'nowruz'},
+      {id:'now6', emoji:'🥛', name:'Kashk',            plate:'nowruz'},
+    ],
+    fullIngredients: [
+      '3 large onions, divided',
+      '9 tbsp vegetable oil, divided',
+      '2 tbsp ghee or butter',
+      '1 bulb + 3 cloves garlic, minced',
+      '6 tbsp dried mint, divided',
+      '2 tsp turmeric, divided',
+      '1½ tsp kosher salt',
+      '1 can chickpeas (15 oz), drained',
+      '1 can pinto beans (15 oz), drained',
+      '¾ cup green lentils',
+      '6 cups fresh spinach',
+      '1½ cups chopped parsley + 1 cup chopped cilantro',
+      '2 tbsp flour',
+      '6 oz reshteh or fettuccine',
+      '3 tbsp kashk or Greek-style yogurt',
+    ],
+    steps: [
+      'Thinly slice 2 onions and sauté in oil and ghee until golden (~15 min). Add garlic, 1 tbsp dried mint, 1½ tsp turmeric, and salt. Add water, chickpeas, pinto beans, and lentils.',
+      'Bring to a simmer, stir in spinach, parsley, and cilantro. Cover and cook on low until lentils are tender, about 30 minutes.',
+      'In a small pan, fry 2 tbsp dried mint in oil until fragrant (~2 min) and stir into soup.',
+      'Mix flour with ⅓ cup water and add to soup. Add noodles and simmer uncovered ~12 min until noodles are tender and soup thickens.',
+      'Serve topped with fried onions, crispy garlic, fried mint, and a drizzle of diluted kashk.',
+    ]
+  },
+  holi: {
+    celebration: 'Holi — Festival of Colors',
+    dish: 'Gajar Halwa',
+    country: 'India 🇮🇳',
+    flag: '🇮🇳',
+    color: '#26a7f2',
+    light: '#e0f4fe',
+    ingredients: [
+      {id:'hol1', emoji:'🥕', name:'Carrots',          plate:'holi'},
+      {id:'hol2', emoji:'🧈', name:'Ghee',             plate:'holi'},
+      {id:'hol3', emoji:'💚', name:'Cardamom pods',    plate:'holi'},
+      {id:'hol4', emoji:'🥜', name:'Cashews',          plate:'holi'},
+      {id:'hol5', emoji:'🍇', name:'Raisins',          plate:'holi'},
+      {id:'hol6', emoji:'🍬', name:'Sugar',            plate:'holi'},
+    ],
+    fullIngredients: [
+      'Carrots (orange or red), tender and less fibrous',
+      'White sugar, to taste',
+      'Whole milk',
+      'Khoya (mawa), milk powder, or almond meal',
+      'Ghee (clarified butter)',
+      'Cashews and raisins (or nuts of choice)',
+      'Green cardamom pods',
+    ],
+    steps: [
+      'Shred carrots on the large side of a box grater. Do not use store-bought shredded carrots.',
+      'In Instant Pot on sauté mode, heat 1 tbsp ghee and fry cashews and raisins until golden. Remove and set aside.',
+      'Sauté grated carrots in remaining ghee for 3 minutes. Add milk, stir, then pressure cook for 5 minutes. Quick-release the pressure.',
+      'Add sugar and stir for 3 minutes until dissolved. Mix in khoya or milk powder.',
+      'Simmer, stirring constantly, until all milk evaporates (~10–12 min). Stir in ghee, cardamom powder, and fried nuts. Serve warm or cold.',
+    ]
+  }
+};
+
+/* ══════════════════════════
+   STATE
+══════════════════════════ */
+const placed = {eid:[], nowruz:[], holi:[]};
+const TOTAL = 6;
+let dragId = null;
+let selectedId = null;
+let ghost = null;
+
+/* ══════════════════════════
+   INIT
+══════════════════════════ */
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+const allIngredients = shuffle([
+  ...RECIPES.eid.ingredients,
+  ...RECIPES.nowruz.ingredients,
+  ...RECIPES.holi.ingredients
+]);
+
+const pantry = document.getElementById('pantry');
+allIngredients.forEach(ing => pantry.appendChild(createChip(ing)));
+
+function createChip(ing){
+  const el = document.createElement('div');
+  el.className = 'ing-chip';
+  el.id = 'chip-'+ing.id;
+  el.dataset.id = ing.id;
+  el.dataset.plate = ing.plate;
+  el.draggable = true;
+  el.innerHTML = `<span class="ing-emoji">${ing.emoji}</span>${ing.name}`;
+
+  el.addEventListener('dragstart', e => {
+    dragId = ing.id;
+    el.classList.add('dragging');
+    createGhost(el, e.clientX, e.clientY);
+    e.dataTransfer.setDragImage(new Image(), 0, 0);
+  });
+  el.addEventListener('dragend', () => {
+    dragId = null;
+    el.classList.remove('dragging');
+    removeGhost();
+  });
+  el.addEventListener('click', () => {
+    selectedId === ing.id ? deselectAll() : selectChip(ing.id);
+  });
+
+  return el;
+}
+
+function selectChip(id){
+  deselectAll(); selectedId = id;
+  const el = document.getElementById('chip-'+id);
+  if(el) el.classList.add('selected');
+}
+function deselectAll(){
+  selectedId = null;
+  document.querySelectorAll('.ing-chip').forEach(c=>c.classList.remove('selected'));
+}
+
+['eid','nowruz','holi'].forEach(pid=>{
+  document.getElementById('plate-'+pid).addEventListener('click',()=>{
+    if(selectedId) tryPlace(selectedId, pid);
+  });
+});
+
+/* ══════════════════════════
+   GHOST
+══════════════════════════ */
+function createGhost(el, x, y){
+  ghost = el.cloneNode(true);
+  ghost.className = 'ing-chip drag-ghost';
+  ghost.style.left = x - el.offsetWidth/2+'px';
+  ghost.style.top  = y - el.offsetHeight/2+'px';
+  document.body.appendChild(ghost);
+}
+function moveGhost(x,y){
+  if(!ghost) return;
+  ghost.style.left = x - ghost.offsetWidth/2+'px';
+  ghost.style.top  = y - ghost.offsetHeight/2+'px';
+}
+function removeGhost(){ if(ghost){ghost.remove();ghost=null;} }
+
+document.addEventListener('dragover', e => { e.preventDefault(); moveGhost(e.clientX, e.clientY); });
+
+/* ══════════════════════════
+   DROP HANDLERS
+══════════════════════════ */
+function onDragOver(e, pid){ e.preventDefault(); document.getElementById('plate-'+pid).classList.add('drag-over'); }
+function onDragLeave(e, pid){ document.getElementById('plate-'+pid).classList.remove('drag-over'); }
+function onDrop(e, pid){
+  e.preventDefault();
+  document.getElementById('plate-'+pid).classList.remove('drag-over');
+  if(dragId) tryPlace(dragId, pid);
+}
+
+/* ══════════════════════════
+   PLACE LOGIC
+══════════════════════════ */
+function tryPlace(ingId, targetPlate){
+  let ingData = null;
+  Object.values(RECIPES).forEach(r=>r.ingredients.forEach(i=>{ if(i.id===ingId) ingData=i; }));
+  if(!ingData || placed[targetPlate].includes(ingId)) return;
+
+  deselectAll();
+
+  if(ingData.plate === targetPlate){
+    placed[targetPlate].push(ingId);
+    const chip = document.getElementById('chip-'+ingId);
+    if(chip) chip.remove();
+    addPlacedChip(targetPlate, ingData);
+    updateProgress(targetPlate);
+    updateScore(targetPlate);
+    if(placed[targetPlate].length === TOTAL) setTimeout(()=>celebratePlate(targetPlate), 300);
+  } else {
+    const chip = document.getElementById('chip-'+ingId);
+    if(chip){ chip.classList.add('wrong'); setTimeout(()=>chip.classList.remove('wrong'), 500); }
+    shakePlate(targetPlate);
+  }
+}
+
+function addPlacedChip(pid, ing){
+  const plate = document.getElementById('plate-'+pid);
+  const hint  = document.getElementById('hint-'+pid);
+  if(hint) hint.style.display='none';
+  const el = document.createElement('div');
+  el.className = 'placed-chip '+pid;
+  el.title = ing.name;
+  el.textContent = ing.emoji;
+  plate.appendChild(el);
+}
+
+function updateProgress(pid){
+  const offset = 590.6 - (590.6 * placed[pid].length / TOTAL);
+  document.getElementById('prog-'+pid).style.strokeDashoffset = offset;
+}
+
+function updateScore(pid){
+  const map = {eid:'scoreEid', nowruz:'scoreNowruz', holi:'scoreHoli'};
+  document.getElementById(map[pid]).textContent = placed[pid].length+'/'+TOTAL;
+}
+
+function shakePlate(pid){
+  const p = document.getElementById('plate-'+pid);
+  p.style.animation='wrongShake .45s ease';
+  setTimeout(()=>p.style.animation='',500);
+}
+
+/* ══════════════════════════
+   CELEBRATE & MODAL
+══════════════════════════ */
+function celebratePlate(pid){
+  document.getElementById('plate-'+pid).classList.add('complete');
+  setTimeout(()=>document.getElementById('plate-'+pid).classList.remove('complete'),600);
+  launchConfetti(RECIPES[pid].color);
+  setTimeout(()=>openModal(pid), 500);
+}
+
+function launchConfetti(color){
+  const colors=[color,'#ffffff','#ffd700','#c4b0e8','#a8c4f0','#7fd8f9'];
+  for(let i=0;i<60;i++){
+    const el=document.createElement('div');
+    el.className='confetti-piece';
+    const size=6+Math.random()*8;
+    el.style.cssText=`
+      left:${Math.random()*100}vw;top:-10px;
+      background:${colors[Math.random()*colors.length|0]};
+      width:${size}px;height:${size}px;
+      border-radius:${Math.random()>.5?'50%':'2px'};
+      animation-duration:${1.3+Math.random()*1.4}s;
+      animation-delay:${Math.random()*.5}s;
+    `;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),2800);
+  }
+}
+
+function openModal(pid){
+  const r = RECIPES[pid];
+  document.getElementById('modalFlag').textContent    = r.flag;
+  document.getElementById('modalTag').textContent     = r.celebration;
+  document.getElementById('modalTag').style.background= r.color;
+  document.getElementById('modalTitle').textContent   = r.dish;
+  document.getElementById('modalCountry').textContent = r.country;
+  document.getElementById('modalHeader').style.background = r.light;
+  document.getElementById('modalNextBtn').style.background = r.color;
+
+  document.getElementById('modalIngredients').innerHTML =
+    r.fullIngredients.map(i=>`<li>${i}</li>`).join('');
+
+  document.getElementById('modalSteps').innerHTML =
+    r.steps.map((s,idx)=>`
+      <li>
+        <span class="step-num" style="background:${r.color}">${idx+1}</span>
+        <span>${s}</span>
+      </li>`).join('');
+
+  const remaining = ['eid','nowruz','holi'].filter(p=>placed[p].length<TOTAL).length;
+  document.getElementById('modalNextBtn').textContent =
+    remaining > 0 ? 'Keep playing →' : '🎊 You completed all three plates!';
+
+  document.getElementById('modalBg').classList.add('show');
+}
+
+function closeModal(){ document.getElementById('modalBg').classList.remove('show'); }
+document.getElementById('modalBg').addEventListener('click',e=>{ if(e.target===document.getElementById('modalBg')) closeModal(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+</script>
+</body>
+</html>
